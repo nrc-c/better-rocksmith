@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Better Rocksmith app icon: flat. Tile #1E1F23, details #B3703F, letters #EDE6DE. -->
+  <defs>
+    <!-- the pick with its copper edge: the letters may cover the edge, never go past it -->
+    <mask id="outer" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <path d="M512 170 C690 170 842 196 860 290 C878 384 792 570 650 768 C588 852 560 905 512 905 C464 905 436 852 374 768 C232 570 146 384 164 290 C182 196 334 170 512 170 Z" fill="#fff" stroke="#fff" stroke-width="16"/>
+    </mask>
+    <clipPath id="pick">
+      <path d="M512 170 C690 170 842 196 860 290 C878 384 792 570 650 768 C588 852 560 905 512 905 C464 905 436 852 374 768 C232 570 146 384 164 290 C182 196 334 170 512 170 Z"/>
+    </clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#1E1F23"/>
+  <g transform="translate(512 525) scale(0.74) translate(-512 -537)">
+  <path d="M512 170 C690 170 842 196 860 290 C878 384 792 570 650 768 C588 852 560 905 512 905 C464 905 436 852 374 768 C232 570 146 384 164 290 C182 196 334 170 512 170 Z" fill="#1E1F23"/>
+  <path d="M512 170 C690 170 842 196 860 290 C878 384 792 570 650 768 C588 852 560 905 512 905 C464 905 436 852 374 768 C232 570 146 384 164 290 C182 196 334 170 512 170 Z"
+        fill="none" stroke="#B3703F" stroke-width="16"/>
+    <g mask="url(#outer)">
+  <g transform="translate(494 440) scale(1.24) translate(-512 -520) translate(150 0) skewX(-14)">
+    <path fill="#EDE6DE" fill-rule="evenodd" stroke="#1E1F23" stroke-width="14" paint-order="stroke"
+      d="M250 380 H452 C514 380 548 412 548 460 C548 492 532 512 508 520 C544 530 562 556 562 594 C562 640 526 660 468 660 H250 Z
+         M316 434 H440 C468 434 482 446 482 466 C482 486 468 498 440 498 H316 Z
+         M316 550 H452 C482 550 496 562 496 580 C496 598 482 606 452 606 H316 Z"/>
+    <!-- R: a gap in the pick's color separates it from the B -->
+    <path fill="#EDE6DE" fill-rule="evenodd" stroke="#1E1F23" stroke-width="14" paint-order="stroke" transform="translate(-44 10)"
+      d="M560 470 H734 C786 470 816 500 816 546 C816 586 792 610 756 618 L818 770 H746 L690 626 H626 V770 H560 Z
+         M626 522 H722 C742 522 752 532 752 548 C752 564 742 574 722 574 H626 Z"/>
+  </g>
+  </g>
+</g>
+</svg>
