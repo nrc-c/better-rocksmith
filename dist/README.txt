@@ -19,7 +19,9 @@ WHAT YOU NEED
   - Apple's Command Line Tools (free). If they're missing, the app tells you
     how to install them: open Terminal and run  xcode-select --install
   - An internet connection the first time you click Install: the app
-    downloads RSBypass (for custom songs) from its author's GitHub page.
+    downloads RSBypass (for custom songs) from its author's GitHub page and
+    keeps it. If the download doesn't work, the app lets you choose the
+    RSBypass.zip file (version 1.9) yourself.
 
 
 OPENING IT THE FIRST TIME

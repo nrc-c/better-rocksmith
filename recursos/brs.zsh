@@ -6,6 +6,7 @@
 #   brs.zsh status  <Rocksmith2014 folder>
 #   brs.zsh install <Rocksmith2014 folder> <fast intro: 0|1>
 #   brs.zsh restore <Rocksmith2014 folder>
+#   brs.zsh rsbypass <RSBypass.zip>   (a copy the user chose: kept if it's the official 1.9)
 #
 # Output: "key=value" lines (status) and "MSG text" (message for the user).
 # Exit code: 0 = ok, 1 = error (nothing was changed unless the message says so).
@@ -18,7 +19,10 @@
 #    only replaces the game's file if both links check out.
 #  - RSBypass isn't shipped with the app (it has no license that allows it):
 #    Install downloads the official RSBypass 1.9 release from aik002's GitHub,
-#    checks its SHA-256, and keeps it in ~/Library/Caches/local.brs.app.
+#    checks its SHA-256, and keeps it in ~/Library/Application Support/Better
+#    Rocksmith (not in Caches, which macOS may empty), so later installs work
+#    even if the download goes away. If the download fails, the app lets the
+#    user choose an RSBypass.zip, which must be that same official file.
 #  - The executable is NOT re-signed (codesign): the original is unsigned and
 #    runs that way; re-signing broke Steam's DRM in an earlier test.
 #  - Fast intro only touches cache.psarc (its own backup: _backup/cache.psarc).
@@ -40,7 +44,8 @@ BP=libRSBypass.dylib
 INI=RSAnyInput.ini
 RSB_URL=https://github.com/aik002/RSBypass/releases/download/1.9/RSBypass.zip
 RSB_SHA=63d8f1f45496d8adf9d8f6cad5b8febe421f64053a76de2b1975972c75f20017
-RSB_ZIP="$HOME/Library/Caches/local.brs.app/RSBypass-1.9.zip"
+RSB_ZIP="$HOME/Library/Application Support/Better Rocksmith/RSBypass-1.9.zip"
+RSB_OLD="$HOME/Library/Caches/local.brs.app/RSBypass-1.9.zip"   # where 1.0 kept it
 
 msg()  { print -r -- "MSG ${1//$'\n'/\\n}"; }
 fail() { msg "$1"; exit 1; }
@@ -67,6 +72,29 @@ exe_state() {
 VERIFY="in Steam, right-click Rocksmith 2014 > Properties > Installed Files > Verify integrity of game files."
 PY_HINT="The macOS Command Line Tools (python3) are missing. In Terminal, run:  xcode-select --install  then try again."
 
+# --- RSBypass: the official 1.9 release, downloaded once ----------------------
+sha_ok() { [ -f "$1" ] && [ "$(/usr/bin/shasum -a 256 "$1" | cut -d' ' -f1)" = "$RSB_SHA" ]; }
+rsb_ok() { sha_ok "$RSB_ZIP"; }
+rsb_get() {   # unpacks RSBypass into the folder $1; downloads it first if needed
+  if ! rsb_ok && sha_ok "$RSB_OLD"; then mkdir -p "${RSB_ZIP:h}" && cp "$RSB_OLD" "$RSB_ZIP"; fi
+  if ! rsb_ok; then
+    mkdir -p "${RSB_ZIP:h}" || return 1
+    /usr/bin/curl -fsSL --max-time 120 -o "$RSB_ZIP.part" "$RSB_URL" || { rm -f "$RSB_ZIP.part"; return 1; }
+    mv -f "$RSB_ZIP.part" "$RSB_ZIP"
+    rsb_ok || { rm -f "$RSB_ZIP"; return 2; }
+  fi
+  /usr/bin/unzip -q -o "$RSB_ZIP" -x '__MACOSX/*' -d "$1"
+}
+
+# --- rsbypass: keep a copy of RSBypass.zip that the user chose ----------------
+if [ "$CMD" = rsbypass ]; then
+  sha_ok "$2" || fail "That isn't the official RSBypass 1.9 file (RSBypass.zip from aik002's GitHub page), so it wasn't used."
+  mkdir -p "${RSB_ZIP:h}" && cp "$2" "$RSB_ZIP.part" && mv -f "$RSB_ZIP.part" "$RSB_ZIP" \
+    || fail "Couldn't save the RSBypass file."
+  print ok=1
+  exit 0
+fi
+
 # --- status -----------------------------------------------------------------
 if [ "$CMD" = status ]; then
   if [ ! -f "$EXE" ]; then print game=0; exit 0; fi
@@ -85,18 +113,6 @@ fi
 
 [ -f "$EXE" ] || fail "Rocksmith 2014 isn't in this folder."
 running && fail "Quit Rocksmith first."
-
-# --- RSBypass: the official 1.9 release, downloaded once ----------------------
-rsb_ok() { [ -f "$RSB_ZIP" ] && [ "$(/usr/bin/shasum -a 256 "$RSB_ZIP" | cut -d' ' -f1)" = "$RSB_SHA" ]; }
-rsb_get() {   # unpacks RSBypass into the folder $1; downloads it first if needed
-  if ! rsb_ok; then
-    mkdir -p "${RSB_ZIP:h}" || return 1
-    /usr/bin/curl -fsSL --max-time 120 -o "$RSB_ZIP.part" "$RSB_URL" || { rm -f "$RSB_ZIP.part"; return 1; }
-    mv -f "$RSB_ZIP.part" "$RSB_ZIP"
-    rsb_ok || { rm -f "$RSB_ZIP"; return 2; }
-  fi
-  /usr/bin/unzip -q -o "$RSB_ZIP" -x '__MACOSX/*' -d "$1"
-}
 
 # --- fast intro (used by install and restore) -------------------------------
 fi_install() {   # prints one result line; never aborts the rest
@@ -156,8 +172,8 @@ if [ "$CMD" = install ]; then
   trap 'rm -rf "$RSB"' EXIT
   rsb_get "$RSB"; case $? in
     0) ;;
-    2) fail "The RSBypass download didn't match the official release, so it wasn't used. Nothing was changed." ;;
-    *) fail "Couldn't download RSBypass (custom songs) from GitHub. Check your internet connection and try again. Nothing was changed." ;;
+    2) print need_rsbypass=mismatch; fail "The RSBypass download didn't match the official release, so it wasn't used. Nothing was changed." ;;
+    *) print need_rsbypass=download; fail "Couldn't download RSBypass (custom songs) from GitHub. Check your internet connection and try again. Nothing was changed." ;;
   esac
   [ -f "$RSB/$DIR/$BP" ] && [ -f "$RSB/insert_dylib" ] || fail "The RSBypass download is missing a file. Nothing was changed."
 

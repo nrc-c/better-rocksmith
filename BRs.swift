@@ -194,12 +194,41 @@ final class Model: ObservableObject {
             busy = false
             await refresh()
             // Success shows in the status and the cards; only a failure gets a message.
-            if r.code != 0 {
+            if r.code != 0, let why = r.kv["need_rsbypass"] {
+                await askForRSBypass(why, retry: args)
+            } else if r.code != 0 {
                 let what = args.first == "restore" ? "Restore" : "Install"
                 tell(Dialog(symbol: "xmark.octagon", title: "\(what) didn't finish",
                             message: [r.message.isEmpty ? "Something went wrong. The game was left as it was." : r.message],
                             choices: Dialog.ok))
             }
+        }
+    }
+
+    /// RSBypass couldn't be downloaded (or the download wasn't the official
+    /// file): the user can choose an RSBypass.zip they have, then Install runs again.
+    private func askForRSBypass(_ why: String, retry args: [String]) async {
+        guard let lib else { return }
+        let d = Dialog(symbol: "arrow.down.circle", title: "Couldn't get RSBypass",
+                       message: [why == "mismatch"
+                           ? "The RSBypass file on its author's GitHub page isn't the official 1.9 release that Better Rocksmith knows, so it wasn't used. Nothing was changed."
+                           : "Better Rocksmith downloads RSBypass (for custom songs) from its author's GitHub page, and the download didn't work. Check your internet connection and click Install again. Nothing was changed.",
+                                 "If you have the official RSBypass 1.9 file (RSBypass.zip), you can choose it instead."],
+                       choices: [.init(title: "Choose RSBypass.zip…", kind: .primary), .init(title: "Cancel", kind: .cancel)])
+        guard await lib.ask(d) == 0 else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.zip]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose RSBypass.zip (version 1.9, from aik002's GitHub page)."
+        panel.prompt = "Use File"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let r = await runBackend(["rsbypass", url.path])
+        if r.code == 0 {
+            perform(args)
+        } else {
+            tell(Dialog(symbol: "xmark.octagon", title: "That file can't be used",
+                        message: [r.message.isEmpty ? "It isn't the official RSBypass 1.9 file." : r.message],
+                        choices: Dialog.ok))
         }
     }
 

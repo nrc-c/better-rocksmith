@@ -8,6 +8,7 @@
 #
 # Once, before the first run:   brew install gh   and   gh auth login
 # New version: change VERSION, write release-notes/v<VERSION>.md, run this again.
+# Same version again: it offers to update that release (code, tag and zip).
 # Usage:  ./publicar.zsh ["commit message"]
 set -e
 SRC="${0:A:h}"; cd "$SRC"
@@ -22,13 +23,17 @@ gh auth status >/dev/null 2>&1 || { echo "Not logged in to GitHub. Run:  gh auth
 [ -f "$NOTES" ] || { echo "Write the release text first: $NOTES"; exit 1; }
 LOGIN=$(gh api user --jq .login); UID_GH=$(gh api user --jq .id)
 
+UPDATE=0
 if git rev-parse --git-dir >/dev/null 2>&1 && git remote get-url origin >/dev/null 2>&1 \
    && gh release view "$TAG" >/dev/null 2>&1; then
-  echo "Release $TAG already exists. Change VERSION (and add release-notes/v<new>.md) first."; exit 1
+  UPDATE=1
+  echo "Release $TAG is already on GitHub."
+  echo "For a new version, change VERSION and add release-notes/v<new>.md, then run this again."
+  read -q "?Or update $TAG itself with the current code and app? [y/N] " || { echo; echo "Nothing was changed."; exit 1; }
+else
+  echo "About to publish Better Rocksmith $VERSION as github.com/$LOGIN/$REPO (public)."
+  read -q "?Continue? [y/N] " || { echo; echo "Nothing was published."; exit 1; }
 fi
-
-echo "About to publish Better Rocksmith $VERSION as github.com/$LOGIN/$REPO (public)."
-read -q "?Continue? [y/N] " || { echo; echo "Nothing was published."; exit 1; }
 echo
 
 echo "== Building"
@@ -51,8 +56,15 @@ else
   git push -q origin main
 fi
 
-echo "== Creating release $TAG"
-gh release create "$TAG" "$ZIP#Better Rocksmith.zip" --title "Better Rocksmith $VERSION" --notes-file "$NOTES"
+if (( UPDATE )); then
+  echo "== Updating release $TAG"
+  git tag -f "$TAG" >/dev/null && git push -q -f origin "$TAG"      # the release now points to this code
+  gh release upload "$TAG" "$ZIP#Better Rocksmith.zip" --clobber
+  gh release edit "$TAG" --notes-file "$NOTES" >/dev/null
+else
+  echo "== Creating release $TAG"
+  gh release create "$TAG" "$ZIP#Better Rocksmith.zip" --title "Better Rocksmith $VERSION" --notes-file "$NOTES"
+fi
 echo
 echo "Done:     https://github.com/$LOGIN/$REPO"
 echo "Download: https://github.com/$LOGIN/$REPO/releases/latest"

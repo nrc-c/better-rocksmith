@@ -43,7 +43,7 @@ After a game update or Steam's *Verify integrity of game files*, open Better Roc
 The *About* tab in the app explains each part in detail ([About.md](recursos/About.md)). In short:
 
 - **Install** backs up the clean game executable and `cache.psarc` to `Rocksmith2014/_backup`, builds the modified executable in a copy, links the audio fix and RSBypass to it, and only replaces the game's file if both links check out. The executable isn't re-signed.
-- **RSBypass** isn't included in this repository or in the app: on the first Install the app downloads the official 1.9 release from aik002's GitHub, checks its SHA-256, and caches it.
+- **RSBypass** isn't included in this repository or in the app: on the first Install the app downloads the official 1.9 release from aik002's GitHub, checks its SHA-256, and keeps it in `~/Library/Application Support/Better Rocksmith`. If the download fails, the app offers to use an `RSBypass.zip` the user already has, after checking that it's the same official file.
 - **Fast intro** changes one number, the intro's playback speed, in `cache.psarc`.
 - **Songs**: `.psarc` files are read, converted and edited in Swift (AES index, zlib blocks, manifests, DXT1 album art). Song files are only written when you convert or edit one, and every new file is read back and checked first.
 
